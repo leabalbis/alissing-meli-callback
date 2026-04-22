@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Alissing — MELI OAuth Callback</title>
+<style>
+body { font-family: 'Segoe UI', -apple-system, sans-serif; background: linear-gradient(135deg, #1A1A2E 0%, #16213e 100%); color: #fff; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.card { max-width: 480px; padding: 40px; background: rgba(255,255,255,0.05); border: 1px solid rgba(245,166,35,0.3); border-radius: 12px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+h1 { color: #F5A623; margin: 0 0 12px; font-size: 22px; }
+p { color: #cbd5e0; line-height: 1.5; font-size: 14px; margin: 8px 0; }
+.status { font-size: 48px; margin-bottom: 12px; }
+.code { display: inline-block; background: rgba(0,0,0,0.3); padding: 8px 14px; border-radius: 6px; font-family: 'SF Mono', Consolas, monospace; font-size: 12px; word-break: break-all; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="card">
+<div class="status" id="status">...</div>
+<h1 id="title">Conectando con Mercado Libre...</h1>
+<p id="message">Procesando autorizacion...</p>
+<div id="debug" class="code" style="display:none;"></div>
+</div>
+<script>
+(function() {
+const params = new URLSearchParams(location.search);
+const code = params.get('code');
+const error = params.get('error');
+const statusEl = document.getElementById('status');
+const titleEl = document.getElementById('title');
+const messageEl = document.getElementById('message');
+const debugEl = document.getElementById('debug');
+function showOk() { statusEl.textContent = 'OK'; titleEl.textContent = 'Listo!'; messageEl.innerHTML = 'Autorizacion enviada a la app. Esta pestana se cierra sola en 2 segundos.'; }
+function showError(msg) { statusEl.textContent = 'X'; titleEl.textContent = 'Hubo un problema'; messageEl.textContent = msg; }
+if (error) { showError('MELI rechazo la autorizacion: ' + error); return; }
+if (!code) { showError('No llego ningun "code" en la URL. Abri esta pagina desde la app, no directamente.'); return; }
+try { if (window.opener && !window.opener.closed) { window.opener.postMessage({ type: 'meli_oauth_callback', code: code }, '*'); } } catch(e) { console.warn(e); }
+try { const bc = new BroadcastChannel('meli_oauth'); bc.postMessage({ type: 'meli_oauth_callback', code: code }); setTimeout(() => bc.close(), 500); } catch(e) { console.warn(e); }
+showOk();
+debugEl.style.display = 'inline-block';
+debugEl.textContent = 'code=' + code.substring(0, 24) + '...';
+setTimeout(() => { try { window.close(); } catch(e) {} }, 2000);
+})();
+</script>
+</body>
+</html>
